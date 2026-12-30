@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="食记" />
+  <meta name="theme-color" content="#FBF7F2" />
+  <title>食记 · 我的料理记录</title>
+  <!-- iPhone 桌面图标（内嵌 SVG，无需额外图片文件） -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23E07A5F'/%3E%3Ccircle cx='90' cy='96' r='44' fill='%23FFFBF7'/%3E%3Cpath d='M62 96c0-15.5 12.5-28 28-28s28 12.5 28 28' fill='none' stroke='%23E07A5F' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='90' cy='58' r='6' fill='%23FFFBF7'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #FBF7F2;
+      --card: #FFFFFF;
+      --text: #2D2A26;
+      --muted: #847B73;
+      --accent: #E07A5F;
+      --accent-soft: #FDF0EC;
+      --green: #3D8B68;
+      --green-soft: #ECF6F1;
+      --amber: #D9822B;
+      --amber-soft: #FEF4E8;
+      --border: #EFE6DC;
+      --shadow: 0 6px 20px rgba(45, 42, 38, 0.06);
+      --radius: 18px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(88px + var(--safe-bottom));
+      line-height: 1.5;
+    }
+
+    /* 顶部栏 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(251, 247, 242, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid rgba(239, 230, 220, 0.7);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .app-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .search-box {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+
+    /* 分类横滑栏 */
+    .cats-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 16px 4px;
+      scrollbar-width: none;
+    }
+    .cats-bar::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cat-chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* 菜品卡片网格 */
+    main { padding: 12px 16px; }
+    .recipe-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 600px) {
+      .recipe-list { grid-template-columns: repeat(2, 1fr); }
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .card:active { transform: scale(0.985); }
+    .card-cover-wrap {
+      position: relative;
+      height: 175px;
+      background: #F3ECE4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .card-cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .version-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(45, 42, 38, 0.8);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+    .card-body { padding: 12px 14px 14px; }
+    .card-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-title { font-size: 17px; font-weight: 700; margin: 0; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .card-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card-improve {
+      margin-top: 8px;
+      background: var(--amber-soft);
+      color: #8F4F12;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+
+    /* 底部导航 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 12px calc(8px + var(--safe-bottom));
+      z-index: 30;
+    }
+    .nav-btn {
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 20px; }
+    .nav-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 14px;
+      flex-direction: row;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(224, 122, 95, 0.35);
+    }
+
+    /* 弹层页面 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      background: var(--bg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-header {
+      background: var(--card);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .sheet-title { font-size: 17px; font-weight: 700; margin: 0; }
+    .sheet-body {
+      padding: 16px;
+      overflow-y: auto;
+      padding-bottom: calc(28px + var(--safe-bottom));
+    }
+
+    /* 表单控件 */
+    .field { margin-bottom: 14px; }
+    .label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    input[type="text"], input[type="url"], input[type="password"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 15px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .section-head h4 { margin: 0; font-size: 14px; }
+
+    .row-item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-soft { background: var(--accent-soft); color: var(--accent); }
+    .btn-green { background: var(--green-soft); color: var(--green); }
+    .btn-outline { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #FDECEA; color: #C0392B; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+
+    /* 步骤与配图 */
+    .step-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #FCF9F5;
+    }
+    .step-photo-preview {
+      margin-top: 8px;
+      width: 100%;
+      max-height: 200px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    /* 历史版本时间轴 */
+    .version-timeline {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .ver-card {
+      flex: 0 0 180px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .ver-card.latest { border: 2px solid var(--accent); }
+    .ver-card img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+    .ver-info { padding: 8px 10px; font-size: 12px; }
+    .ver-num { font-weight: 800; color: var(--accent); }
+
+    .detail-ref {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .improve-box {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      color: #6B3C0C;
+    }
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(45, 42, 38, 0.92);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="app-title">🍳 食记</div>
+      <div style="display:flex;gap:8px;">
+        <button class="icon-btn" onclick="openOcrModal()">📷 截图识别</button>
+        <button class="icon-btn" onclick="openSettingsModal()">⚙️ 设置</button>
+      </div>
+    </div>
+    <input id="searchInput" class="search-box" type="text" placeholder="搜索菜品名称或材料…" oninput="renderList()" />
+  </header>
+
+  <div id="catsBar" class="cats-bar"></div>
+
+  <main>
+    <div id="recipeList" class="recipe-list"></div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="selectCategory('全部')"><span class="ico">📖</span><span>全部菜谱</span></button>
+    <button class="nav-btn primary" onclick="openEditor(null)"><span>＋ 记一道菜</span></button>
+    <button class="nav-btn" onclick="openOcrModal()"><span class="ico">✨</span><span>识图导入</span></button>
+  </nav>
+
+  <!-- 1. 新建 / 编辑菜谱弹层 -->
+  <div id="editorModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('editorModal')">取消</button>
+        <h3 id="editorTitle" class="sheet-title">新建料理记录</h3>
+        <button class="btn btn-primary btn-sm" onclick="saveRecipe()">保存</button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="editId" />
+        <div class="section-card">
+          <div class="field">
+            <label class="label">菜品名称 *</label>
+            <input id="fName" type="text" placeholder="例如：番茄滑蛋鸡胸肉" />
+          </div>
+          <div class="field">
+            <label class="label">分类</label>
+            <select id="fCategory"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label class="label">参考链接栏（B站 / 小红书 / 网页等）</label>
+            <input id="fRefLink" type="url" placeholder="https://..." />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h4>📸 本次成品图（保存后自动叠加为新版本）</h4>
+          </div>
+          <label class="btn btn-soft btn-sm" style="display:inline-block;">
+            拍照 / 上传本次成品图
+            <input id="fVersionPhoto" type="file" accept="image/*" class="hidden" onchange="handleVersionPhoto(event)" />
+          </label>
+          <span id="versionHint" style="font-size:12px;color:var(--muted);margin-left:8px;"></span>
+          <img id="fVersionPreview" class="step-photo-preview hidden" />
+          <div class="field" style="margin-top:10px;margin-bottom:0;">
+            <label class="label">本次版本备注（可选）</label>
+            <input id="fVersionNote" type="text" placeholder="例如：少放了半勺盐，刚好" />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h4>🥬 菜单：材料与用量</h4>
+            <button class="btn btn-soft btn-sm" type="button" onclick="addIngredientRow()">＋ 添加</button>
+          </div>
+          <div id="ingredientsContainer"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h4>👩‍🍳 步骤与配图</h4>
+            <button class="btn btn-soft btn-sm" type="button" onclick="addStepRow()">＋ 添加步骤</button>
+          </div>
+          <div id="stepsContainer"></div>
+        </div>
+
+        <div class="section-card" style="background:var(--amber-soft);border-color:#F5D9B8;">
+          <label class="label" style="color:#8F4F12;">💡 下次改进要点</label>
+          <textarea id="fImprove" placeholder="记录下次做这道菜要注意的地方、火候或调味微调…"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 菜谱详情 & 多版本历史叠加弹层 -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('detailModal')">关闭</button>
+        <h3 id="detailTitle" class="sheet-title">菜谱详情</h3>
+        <button class="btn btn-primary btn-sm" onclick="editCurrentDetail()">编辑/加新版</button>
+      </div>
+      <div class="sheet-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- 3. 手写 / 截图识别导入弹层 -->
+  <div id="ocrModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('ocrModal')">关闭</button>
+        <h3 class="sheet-title">📷 手写 / 截图自动生成菜单</h3>
+        <span></span>
+      </div>
+      <div class="sheet-body">
+        <div class="section-card">
+          <p style="font-size:13px;color:var(--muted);margin-top:0;">
+            上传手写菜谱照片或截图。如果已在「设置」中填入 <b>Gemini API Key</b>，会自动识别出菜名、材料用量和步骤并填入编辑页，之后你可手动修改。
+          </p>
+          <label class="btn btn-primary" style="display:inline-block;width:100%;text-align:center;">
+            选择手写菜谱 / 截图并识别
+            <input id="ocrFile" type="file" accept="image/*" class="hidden" onchange="handleOcrImage(event)" />
+          </label>
+          <img id="ocrPreview" class="step-photo-preview hidden" />
+          <div id="ocrStatus" style="margin-top:10px;font-size:13px;color:var(--accent);font-weight:600;"></div>
+        </div>
+
+        <div class="section-card">
+          <h4 style="margin-top:0;font-size:14px;">或者：直接粘贴文字自动解析</h4>
+          <textarea id="ocrText" placeholder="第一行写菜名，下面粘贴材料和步骤文字…"></textarea>
+          <button class="btn btn-green" style="width:100%;margin-top:8px;" onclick="parseTextToRecipe()">一键填入新菜谱</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 设置（自定义分类管理 + API Key + 备份） -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('settingsModal')">完成</button>
+        <h3 class="sheet-title">⚙️ 设置与分类管理</h3>
+        <span></span>
+      </div>
+      <div class="sheet-body">
+        <div class="section-card">
+          <h4 style="margin-top:0;font-size:14px;">自定义分类设置</h4>
+          <div class="row-item">
+            <input id="newCatInput" type="text" placeholder="输入新分类，如：快手便当" />
+            <button class="btn btn-primary btn-sm" onclick="addCategory()">添加</button>
+          </div>
+          <div id="manageCatsList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+        </div>
+
+        <div class="section-card">
+          <h4 style="margin-top:0;font-size:14px;">AI 识图密钥（可选）</h4>
+          <p style="font-size:12px;color:var(--muted);margin-top:0;">
+            填入你自己的 Google Gemini API Key（仅保存在本机浏览器），用于“手写/截图自动识别生成菜单”。
+          </p>
+          <input id="apiKeyInput" type="password" placeholder="粘贴 API Key..." />
+          <button class="btn btn-soft btn-sm" style="margin-top:8px;" onclick="saveApiKey()">保存 Key</button>
+        </div>
+
+        <div class="section-card">
+          <h4 style="margin-top:0;font-size:14px;">数据备份与恢复</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="exportData()">导出 JSON 备份</button>
+            <label class="btn btn-outline btn-sm">
+              导入备份
+              <input type="file" accept=".json" class="hidden" onchange="importData(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'shiji_recipes_v1';
+    const CATS_KEY = 'shiji_categories_v1';
+    const API_KEY_STORAGE = 'shiji_gemini_key';
+
+    const DEFAULT_CATS = ['原生健康餐', '健身料理', '拿手菜', '糕点'];
+
+    let categories = JSON.parse(localStorage.getItem(CATS_KEY) || 'null') || [...DEFAULT_CATS];
+    let recipes = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [
+      {
+        id: 'demo-1',
+        name: '番茄滑蛋鸡胸肉',
+        category: '健身料理',
+        refLink: 'https://www.bilibili.com',
+        improve: '番茄去皮后出沙更浓；鸡胸肉腌制时加一勺淀粉更嫩。',
+        ingredients: [
+          { name: '鸡胸肉', amount: '200g' },
+          { name: '番茄', amount: '2个' },
+          { name: '鸡蛋', amount: '2个' }
+        ],
+        steps: [
+          { text: '鸡胸肉切丁，加生抽、黑胡椒、淀粉抓匀腌制10分钟。', photo: '' },
+          { text: '鸡蛋炒散盛出，番茄炒出沙后倒入鸡丁与鸡蛋翻炒收汁。', photo: '' }
+        ],
+        versions: [
+          { v: 1, date: '2026-12-28', note: '第一版试做，味道清淡很适合减脂。', photo: '' }
+        ],
+        updatedAt: Date.now()
+      }
+    ];
+
+    let activeCategory = '全部';
+    let currentDetailId = null;
+    let draftVersionPhoto = '';
+    let draftIngredients = [];
+    let draftSteps = [];
+
+    function saveAll() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      localStorage.setItem(CATS_KEY, JSON.stringify(categories));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.style.display = 'none', 2200);
+    }
+
+    // 图片压缩，防止占满手机浏览器存储空间
+    function compressImage(file, maxWidth = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById('catsBar');
+      const all = ['全部', ...categories];
+      bar.innerHTML = all.map(cat =>
+        `<button class="cat-chip ${activeCategory === cat ? 'active' : ''}" onclick="selectCategory('${escapeHtml(cat)}')">${escapeHtml(cat)}</button>`
+      ).join('');
+
+      const sel = document.getElementById('fCategory');
+      sel.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      const mList = document.getElementById('manageCatsList');
+      mList.innerHTML = categories.map((c, idx) =>
+        `<span class="cat-chip" style="display:inline-flex;align-items:center;gap:6px;">
+          ${escapeHtml(c)}
+          <b style="cursor:pointer;color:#C0392B;" onclick="removeCategory(${idx})">×</b>
+        </span>`
+      ).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategories();
+      renderList();
+    }
+
+    function addCategory() {
+      const val = document.getElementById('newCatInput').value.trim();
+      if (!val) return;
+      if (categories.includes(val)) return showToast('分类已存在');
+      categories.push(val);
+      document.getElementById('newCatInput').value = '';
+      saveAll();
+      renderCategories();
+      showToast('已添加分类');
+    }
+
+    function removeCategory(idx) {
+      if (categories.length <= 1) return showToast('至少保留一个分类');
+      categories.splice(idx, 1);
+      if (activeCategory !== '全部' && !categories.includes(activeCategory)) activeCategory = '全部';
+      saveAll();
+      renderCategories();
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = recipes
+        .filter(r => activeCategory === '全部' || r.category === activeCategory)
+        .filter(r => {
+          if (!q) return true;
+          const ingText = (r.ingredients || []).map(i => i.name).join(' ');
+          return (r.name + ' ' + ingText + ' ' + r.category).toLowerCase().includes(q);
+        })
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      const container = document.getElementById('recipeList');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty">还没有找到匹配的菜谱<br><br>点下方「＋ 记一道菜」开始记录吧</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const versions = r.versions || [];
+        const latest = versions[versions.length - 1];
+        const cover = (latest && latest.photo) || ((r.steps || []).find(s => s.photo)?.photo) || '';
+        const verCount = versions.length || 1;
+        return `
+          <div class="card" onclick="openDetail('${r.id}')">
+            <div class="card-cover-wrap">
+              ${cover ? `<img src="${cover}" alt="${escapeHtml(r.name)}" />` : `<span>暂无成品图</span>`}
+              <span class="version-badge">第 ${verCount} 版</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title-row">
+                <h3 class="card-title">${escapeHtml(r.name)}</h3>
+                <span class="tag">${escapeHtml(r.category)}</span>
+              </div>
+              <div class="card-meta">材料：${(r.ingredients || []).slice(0, 4).map(i => escapeHtml(i.name)).join('、') || '未填写'}</div>
+              ${r.improve ? `<div class="card-improve">💡 下次改进：${escapeHtml(r.improve)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDetail(id) {
+      const r = recipes.find(x => x.id === id);
+      if (!r) return;
+      currentDetailId = id;
+      document.getElementById('detailTitle').textContent = r.name;
+
+      const versions = [...(r.versions || [])].reverse();
+      const body = document.getElementById('detailBody');
+      body.innerHTML = `
+        <div class="section-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="tag">${escapeHtml(r.category)}</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteRecipe('${r.id}')">删除</button>
+          </div>
+          ${r.refLink ? `<div style="margin-top:8px;"><a class="detail-ref" href="${escapeHtml(r.refLink)}" target="_blank" rel="noopener">🔗 参考链接</a></div>` : ''}
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h4>📚 历史版本叠加（共 ${versions.length || 1} 版）</h4>
+            <label class="btn btn-soft btn-sm">
+              ＋ 追加新版图片
+              <input type="file" accept="image/*" class="hidden" onchange="quickAddVersion(event, '${r.id}')" />
+            </label>
+          </div>
+          <div class="version-timeline">
+            ${versions.length ? versions.map((ver, i) => `
+              <div class="ver-card ${i === 0 ? 'latest' : ''}">
+                ${ver.photo ? `<img src="${ver.photo}" />` : `<div style="height:120px;display:flex;align-items:center;justify-content:center;background:#F3ECE4;color:var(--muted);font-size:12px;">无图记录</div>`}
+                <div class="ver-info">
+                  <div class="ver-num">第 ${ver.v} 版 ${i === 0 ? '(最新)' : ''}</div>
+                  <div style="color:var(--muted);font-size:11px;">${escapeHtml(ver.date || '')}</div>
+                  ${ver.note ? `<div style="margin-top:4px;">${escapeHtml(ver.note)}</div>` : ''}
+                </div>
+              </div>
+            `).join('') : '<span style="font-size:13px;color:var(--muted);">暂无版本记录，点击右上角拍照追加第 1 版</span>'}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h4 style="margin-top:0;font-size:14px;">🥬 材料与用量</h4>
+          ${(r.ingredients || []).map(i =>
+            `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14px;">
+              <span>${escapeHtml(i.name)}</span>
+              <b style="color:var(--muted);">${escapeHtml(i.amount)}</b>
+            </div>`
+          ).join('') || '<span style="color:var(--muted);font-size:13px;">未填写材料</span>'}
+        </div>
+
+        <div class="section-card">
+          <h4 style="margin-top:0;font-size:14px;">👩‍🍳 做法步骤</h4>
+          ${(r.steps || []).map((s, idx) =>
+            `<div style="margin-bottom:12px;">
+              <div style="font-size:14px;"><b>${idx + 1}.</b> ${escapeHtml(s.text)}</div>
+              ${s.photo ? `<img src="${s.photo}" class="step-photo-preview" />` : ''}
+            </div>`
+          ).join('') || '<span style="color:var(--muted);font-size:13px;">未填写步骤</span>'}
+        </div>
+
+        ${r.improve ? `<div class="improve-box"><b>💡 下次改进要点：</b><br>${escapeHtml(r.improve)}</div>` : ''}
+      `;
+      openModal('detailModal');
+    }
+
+    async function quickAddVersion(event, id) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const r = recipes.find(x => x.id === id);
+      if (!r) return;
+      const photo = await compressImage(file);
+      const nextV = (r.versions?.length || 0) + 1;
+      r.versions = r.versions || [];
+      r.versions.push({
+        v: nextV,
+        date: new Date().toISOString().slice(0, 10),
+        note: prompt('可选：写一句这一版的感想或改动（留空直接确定）') || '',
+        photo
+      });
+      r.updatedAt = Date.now();
+      saveAll();
+      renderList();
+      openDetail(id);
+      showToast(`已保存为第 ${nextV} 版`);
+    }
+
+    function editCurrentDetail() {
+      closeModal('detailModal');
+      openEditor(currentDetailId);
+    }
+
+    function deleteRecipe(id) {
+      if (!confirm('确定删除这道菜谱及所有历史版本吗？')) return;
+      recipes = recipes.filter(r => r.id !== id);
+      saveAll();
+      closeModal('detailModal');
+      renderList();
+      showToast('已删除');
+    }
+
+    // 编辑器逻辑
+    function openEditor(id = null, prefill = null) {
+      document.getElementById('editId').value = id || '';
+      draftVersionPhoto = '';
+      document.getElementById('fVersionPreview').classList.add('hidden');
+      document.getElementById('fVersionNote').value = '';
+      document.getElementById('fVersionPhoto').value = '';
+
+      if (id) {
+        const r = recipes.find(x => x.id === id);
+        document.getElementById('editorTitle').textContent = '编辑 / 更新版本';
+        document.getElementById('fName').value = r.name || '';
+        document.getElementById('fCategory').value = r.category || categories[0];
+        document.getElementById('fRefLink').value = r.refLink || '';
+        document.getElementById('fImprove').value = r.improve || '';
+        draftIngredients = JSON.parse(JSON.stringify(r.ingredients || []));
+        draftSteps = JSON.parse(JSON.stringify(r.steps || []));
+        document.getElementById('versionHint').textContent = `当前已有 ${r.versions?.length || 0} 版，传新图将叠加为第 ${(r.versions?.length || 0) + 1} 版`;
+      } else {
+        document.getElementById('editorTitle').textContent = '新建料理记录';
+        document.getElementById('fName').value = prefill?.name || '';
+        document.getElementById('fCategory').value = categories[0];
+        document.getElementById('fRefLink').value = prefill?.refLink || '';
+        document.getElementById('fImprove').value = prefill?.improve || '';
+        draftIngredients = prefill?.ingredients?.length ? prefill.ingredients : [{ name: '', amount: '' }];
+        draftSteps = prefill?.steps?.length ? prefill.steps : [{ text: '', photo: '' }];
+        document.getElementById('versionHint').textContent = '将作为第 1 版保存';
+      }
+
+      renderDraftIngredients();
+      renderDraftSteps();
+      openModal('editorModal');
+    }
+
+    async function handleVersionPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      draftVersionPhoto = await compressImage(file);
+      const prev = document.getElementById('fVersionPreview');
+      prev.src = draftVersionPhoto;
+      prev.classList.remove('hidden');
+    }
+
+    function renderDraftIngredients() {
+      const el = document.getElementById('ingredientsContainer');
+      el.innerHTML = draftIngredients.map((item, i) => `
+        <div class="row-item">
+          <input type="text" placeholder="材料" value="${escapeHtml(item.name)}" oninput="draftIngredients[${i}].name=this.value" />
+          <input type="text" placeholder="用量" style="max-width:110px;" value="${escapeHtml(item.amount)}" oninput="draftIngredients[${i}].amount=this.value" />
+          <button class="btn btn-outline btn-sm" type="button" onclick="draftIngredients.splice(${i},1);renderDraftIngredients();">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addIngredientRow() {
+      draftIngredients.push({ name: '', amount: '' });
+      renderDraftIngredients();
+    }
+
+    function renderDraftSteps() {
+      const el = document.getElementById('stepsContainer');
+      el.innerHTML = draftSteps.map((s, i) => `
+        <div class="step-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <b style="font-size:13px;">步骤 ${i + 1}</b>
+            <button class="btn btn-outline btn-sm" type="button" onclick="draftSteps.splice(${i},1);renderDraftSteps();">删除</button>
+          </div>
+          <textarea placeholder="输入这一步的做法…" oninput="draftSteps[${i}].text=this.value">${escapeHtml(s.text)}</textarea>
+          <div style="margin-top:6px;">
+            <label class="btn btn-soft btn-sm">
+              📷 拍照 / 上传步骤图
+              <input type="file" accept="image/*" class="hidden" onchange="handleStepPhoto(event, ${i})" />
+            </label>
+          </div>
+          ${s.photo ? `<img src="${s.photo}" class="step-photo-preview" />` : ''}
+        </div>
+      `).join('');
+    }
+
+    function addStepRow() {
+      draftSteps.push({ text: '', photo: '' });
+      renderDraftSteps();
+    }
+
+    async function handleStepPhoto(e, idx) {
+      const file = e.target.files[0];
+      if (!file) return;
+      draftSteps[idx].photo = await compressImage(file);
+      renderDraftSteps();
+    }
+
+    function saveRecipe() {
+      const name = document.getElementById('fName').value.trim();
+      if (!name) return showToast('请先输入菜品名称');
+
+      const id = document.getElementById('editId').value;
+      const category = document.getElementById('fCategory').value;
+      const refLink = document.getElementById('fRefLink').value.trim();
+      const improve = document.getElementById('fImprove').value.trim();
+      const vNote = document.getElementById('fVersionNote').value.trim();
+
+      const ingredients = draftIngredients.filter(i => i.name.trim());
+      const steps = draftSteps.filter(s => s.text.trim() || s.photo);
+
+      if (id) {
+        const r = recipes.find(x => x.id === id);
+        r.name = name;
+        r.category = category;
+        r.refLink = refLink;
+        r.improve = improve;
+        r.ingredients = ingredients;
+        r.steps = steps;
+        r.updatedAt = Date.now();
+        if (draftVersionPhoto || vNote) {
+          r.versions = r.versions || [];
+          r.versions.push({
+            v: r.versions.length + 1,
+            date: new Date().toISOString().slice(0, 10),
+            note: vNote,
+            photo: draftVersionPhoto
+          });
+        }
+      } else {
+        recipes.push({
+          id: 'r-' + Date.now(),
+          name,
+          category,
+          refLink,
+          improve,
+          ingredients,
+          steps,
+          versions: [{
+            v: 1,
+            date: new Date().toISOString().slice(0, 10),
+            note: vNote || '初版记录',
+            photo: draftVersionPhoto
+          }],
+          updatedAt: Date.now()
+        });
+      }
+
+      saveAll();
+      closeModal('editorModal');
+      renderList();
+      showToast('保存成功');
+    }
+
+    // OCR 截图 / 手写识别
+    function openOcrModal() {
+      document.getElementById('ocrStatus').textContent = '';
+      openModal('ocrModal');
+    }
+
+    async function handleOcrImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const dataUrl = await compressImage(file, 1280, 0.85);
+      const prev = document.getElementById('ocrPreview');
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+
+      const apiKey = localStorage.getItem(API_KEY_STORAGE);
+      const status = document.getElementById('ocrStatus');
+      if (!apiKey) {
+        status.textContent = '未检测到 API Key：请先在右上角「设置」里填入 Gemini API Key，或先用下方文本框粘贴文字导入。';
+        return;
+      }
+
+      status.textContent = '正在识别手写/截图中的菜谱…';
+      try {
+        const base64 = dataUrl.split(',')[1];
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: '请识别图片中的菜谱，严格只返回 JSON 对象，不要 markdown 代码块。格式：{"name":"菜名","ingredients":[{"name":"食材","amount":"用量"}],"steps":[{"text":"步骤"}],"improve":""}' },
+                { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+              ]
+            }]
+          })
+        });
+        const json = await res.json();
+        const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = raw.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
+        closeModal('ocrModal');
+        openEditor(null, {
+          name: parsed.name || '',
+          ingredients: parsed.ingredients || [],
+          steps: (parsed.steps || []).map(s => ({ text: s.text || '', photo: '' })),
+          improve: parsed.improve || ''
+        });
+        showToast('识别完成，请核对后保存');
+      } catch (err) {
+        status.textContent = '识别失败，请检查 API Key 或网络后重试。';
+      }
+    }
+
+    function parseTextToRecipe() {
+      const txt = document.getElementById('ocrText').value.trim();
+      if (!txt) return showToast('请先粘贴菜谱文字');
+      const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
+      const name = lines[0] || '';
+      const rest = lines.slice(1);
+      const ingredients = [];
+      const steps = [];
+      rest.forEach(line => {
+        if (/^\d+[.、]/.test(line) || line.length > 18) {
+          steps.push({ text: line.replace(/^\d+[.、]\s*/, ''), photo: '' });
+        } else {
+          const m = line.match(/^([^\d\s]+)\s*(.*)$/);
+          ingredients.push({ name: m ? m[1] : line, amount: m ? m[2] : '' });
+        }
+      });
+      closeModal('ocrModal');
+      openEditor(null, { name, ingredients, steps });
+      showToast('已解析并填入，请核对修改');
+    }
+
+    // 设置与备份
+    function openSettingsModal() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem(API_KEY_STORAGE) || '';
+      renderCategories();
+      openModal('settingsModal');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem(API_KEY_STORAGE, key);
+      showToast('API Key 已保存到本机');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify({ categories, recipes }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shiji-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.categories)) categories = data.categories;
+          if (Array.isArray(data.recipes)) recipes = data.recipes;
+          saveAll();
+          renderCategories();
+          renderList();
+          showToast('备份已恢复');
+        } catch {
+          showToast('备份文件格式不正确');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    renderCategories();
+    renderList();
+  </script>
+</body>
+</html>
